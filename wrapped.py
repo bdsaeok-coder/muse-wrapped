@@ -54,12 +54,13 @@ def unit(n,mx):
 def top_months(A):
     k=[i+1 for i,v in enumerate(A) if v==max(A)]
     return k
-def wid(t,z,b,e): return sum(pick(c,z,b).getlength(c)+e*z*S for c in t)/S-e*z
+def gap(c,z,b,e): return 0 if b==1 and HEAD!=BODY and c in "0123456789," else e*z*S  # 바꾼 글꼴은 숫자를 붙이지 않는다
+def wid(t,z,b,e): return (sum(pick(c,z,b).getlength(c)+gap(c,z,b,e) for c in t)-(gap(t[-1],z,b,e) if t else 0))/S
 def T(d,x,y,t,z,b=0,fill=W,a="l",mx=None,e=-.045):
     t=clean(t)
     while mx and z>16 and wid(t,z,b,e)>mx: z-=1
     w=wid(t,z,b,e);x=(x-{"l":0,"m":w/2,"r":w}[a])*S;q=int(z*S*.016) if b and THIN else 0
-    for c in t: f=pick(c,z,b);d.text((x,y*S),c,font=f,fill=fill,anchor="ls",stroke_width=q,stroke_fill=fill);x+=f.getlength(c)+e*z*S
+    for c in t: f=pick(c,z,b);d.text((x,y*S),c,font=f,fill=fill,anchor="ls",stroke_width=q,stroke_fill=fill);x+=f.getlength(c)+gap(c,z,b,e)
 def R(d,x,y,w,h,f,r=0): d.rounded_rectangle([x*S,y*S,(x+w)*S,(y+h)*S],r*S,fill=f)
 def O(d,x,y,r,f=None,o=None,w=0): d.ellipse([(x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S],fill=f,outline=o,width=int(w*S))
 def new(c,h=764): m=Image.new("RGB",(1080*S,h*S),c);return m,ImageDraw.Draw(m)
