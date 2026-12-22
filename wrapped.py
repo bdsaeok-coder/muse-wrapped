@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""뮤즈 인스타 연말결산 카드. 사용: python3 wrapped.py data.json [저장폴더]
+"""뮤즈 인스타 연말결산 카드. 사용: python3 wrapped.py data.json [저장폴더] [가로]
+기본은 세로 스토리 카드(1080x1920) story_1~7.png. 끝에 가로를 붙이면 피드용 가로 카드 wrapped_1~6.png.
 data.json의 값만 바꾼다. 이 파일은 고치지 않는다. 값이 없는 카드는 건너뛴다."""
 import json,math,os,re,sys,pathlib
 from PIL import Image,ImageDraw,ImageFont,ImageOps,ImageFilter
 HERE=pathlib.Path(__file__).resolve().parent
-S=3;W,C,P,K="#3B0B14","#F4492F","#FFC6BF","#FFF4E6"
+WIDE="가로" in sys.argv[3:];S=3 if WIDE else 2;W,C,P,K="#3B0B14","#F4492F","#FFC6BF","#FFF4E6"
 D=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 OUT=pathlib.Path(sys.argv[2] if len(sys.argv)>2 else ".");OUT.mkdir(parents=True,exist_ok=True)
 MADE,SKIP,FC=[],[],{}
@@ -64,7 +65,9 @@ def T(d,x,y,t,z,b=0,fill=W,a="l",mx=None,e=-.045):
 def R(d,x,y,w,h,f,r=0): d.rounded_rectangle([x*S,y*S,(x+w)*S,(y+h)*S],r*S,fill=f)
 def O(d,x,y,r,f=None,o=None,w=0): d.ellipse([(x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S],fill=f,outline=o,width=int(w*S))
 def new(c,h=764): m=Image.new("RGB",(1080*S,h*S),c);return m,ImageDraw.Draw(m)
-def save(m,n,h=764): m.resize((1080,h),Image.LANCZOS).save(OUT/f"wrapped_{n}.png");MADE.append(n)
+PX=1
+def save(m,n,h=764): f=f"wrapped_{n}.png";m.resize((1080*PX,h*PX),Image.LANCZOS).save(OUT/f);MADE.append(f)
+def keep(m,n): f=f"story_{n}{'_hide' if HIDE and not ALLHIDE else ''}.png";m.resize((1080,1920),Image.LANCZOS).save(OUT/f);MADE.append(f)
 def path(s,n=26):
     o=[]
     for c,v in re.findall(r"([MCL])([^MCLZ]*)",s):
@@ -118,15 +121,15 @@ def heart(d,cx,cy,w,f):
     r=w*.27
     for x in(cx-w*.23,cx+w*.23): O(d,x,cy-w*.13,r,f)
     d.polygon([(a*S,b*S) for a,b in((cx-w*.455,cy+w*.015),(cx,cy+w*.47),(cx+w*.455,cy+w*.015),(cx,cy-w*.1))],fill=f)
-def symbol(d,k):
-    if k=="하트": heart(d,866,290,330,C)
-    elif k=="스토리": O(d,866,290,160,None,C,38);O(d,866,290,92,C)
-    elif k=="달": O(d,866,290,165,C);O(d,940,240,143,P)
-    elif k=="해": O(d,850,290,120,C);[d.line([((850+math.cos(a)*158)*S,(290+math.sin(a)*158)*S),((850+math.cos(a)*205)*S,(290+math.sin(a)*205)*S)],fill=C,width=30*S) for a in[i*math.pi/4 for i in range(8)]]
-    else: ribbon(d,720,0,280,590,C,.186)
-def dots(d,n,x,y,w,h,kind,f):
+def symbol(d,k,cx=866,cy=290,q=1,top=0):
+    if k=="하트": heart(d,cx,cy,330*q,C)
+    elif k=="스토리": O(d,cx,cy,160*q,None,C,38*q);O(d,cx,cy,92*q,C)
+    elif k=="달": O(d,cx,cy,165*q,C);O(d,cx+74*q,cy-50*q,143*q,P)
+    elif k=="해": O(d,cx-16*q,cy,120*q,C);[d.line([((cx-16*q+math.cos(a)*158*q)*S,(cy+math.sin(a)*158*q)*S),((cx-16*q+math.cos(a)*205*q)*S,(cy+math.sin(a)*205*q)*S)],fill=C,width=int(30*q*S)) for a in[i*math.pi/4 for i in range(8)]]
+    else: ribbon(d,cx-146*q,top,280*q,590*q,C,.186)
+def dots(d,n,x,y,w,h,kind,f,v=31):
     """아이콘 n개를 칸에 채운다. 160개가 넘으면 하나가 여러 개를 뜻하고 그 단위를 돌려준다"""
-    u=unit(n,160);q=math.ceil(n/u);c=5 if q<=15 else 10 if q<=60 else 20;g=w/c;t=20/c;v=31 if c==20 else g
+    u=unit(n,160);q=math.ceil(n/u);c=5 if q<=15 else 10 if q<=60 else 20;g=w/c;t=20/c;v=v if c==20 else min(g,h*c/max(q,1) if q>c else g)
     for i in range(q):
         a,b=x+i%c*g,y+i//c*v
         ribbon(d,a,b,g*.63,22*(t if t==1 else t*.85),f) if kind=="책갈피" else O(d,a+7*t,b+(11 if t==1 else 8*t),7.4*t,None,f,2.4*t**.7)
@@ -135,128 +138,232 @@ YEAR=str(D.get("연도") or 2026);BLUR=bool(D.get("사진흐림"));HIDE=bool(D.g
 def mask(a):
     a="@"+str(a).lstrip("@")
     return a[:4]+"•"*max(3,min(7,len(a)-4)) if HIDE else a
-A=[(mask(a["계정"]),num(a["수"],"최애계정")) for a in(D.get("최애계정") or []) if a.get("수")][:5]
-if any(A[i][1]<A[i+1][1] for i in range(len(A)-1)): die("최애계정: 많은 순서로 적어야 합니다")
+A0=[(a["계정"],num(a["수"],"최애계정")) for a in(D.get("최애계정") or []) if a.get("수")][:5]
+FN=sorted([(a["계정"],num(a["수"],"단골")) for a in(D.get("단골") or []) if a.get("계정") and a.get("수")],key=lambda q:-q[1])[:3]
+if any(A0[i][1]<A0[i+1][1] for i in range(len(A0)-1)): die("최애계정: 많은 순서로 적어야 합니다")
+ALLHIDE=HIDE;A=[(mask(a),v) for a,v in A0]
+LOVE="올해 하트와 저장" if D.get("저장포함") else "올해 누른 하트"
 PM,SM=months("월별글"),months("월별스토리")
 posts=sum(PM) if PM else None;stories=sum(SM) if SM else None
 hearts=num(D.get("올해하트"),"올해하트");htxt=None if hearts is None else comma(hearts)+("+" if D.get("하트더있음") else "")
-nick=clean(D.get("별명") or "");base=pathlib.Path(sys.argv[1]).resolve().parent
-def photos(k,n): return [str(base/p) for p in(D.get(k) or []) if (base/p).exists()][:n]
+nick=clean(D.get("별명") or "");base_dir=pathlib.Path(sys.argv[1]).resolve().parent
+def photos(k,n): return [str(base_dir/p) for p in(D.get(k) or []) if (base_dir/p).exists()][:n]
 TP=sorted([(t["주제"],num(t["수"],"관심주제")) for t in(D.get("관심주제") or []) if t.get("주제") and t.get("수")],key=lambda q:-q[1])[:3]
-# 1 결산 카드
-if nick and(htxt or stories or posts):
-    m,d=new(W)
-    if A: R(d,-196,100,420,584,K,30);T(d,192,196,comma(A[0][1]),92,1,C,"r",mx=180);T(d,192,244,"올해의 최애",28,a="r");horse(d,"달리기",W,P,92,560,1.05)
-    q,l=(stories,"올린 스토리") if stories else(posts,"올린 글") if posts else(hearts,"누른 하트")
-    if q:
-        R(d,856,100,420,584,P,30);T(d,886,196,comma(q),92,1,mx=180);T(d,886,244,l,28)
-        for i in range(min(63,q)): O(d,902+i%7*30,636-i//7*36,12.5,None,C,4)
-    x,y=330,52;R(d,x,y,420,660,C,30);T(d,x+32,y+56,YEAR,34,1,K);T(d,x+388,y+56,"인스타 결산",26,0,K,"r");R(d,x+32,y+82,356,268,P,18);horse(d,"인사",C,W,x+210,y+350,1.28)
-    T(d,x+32,y+398,"올해 나는",26,0,K)
-    if D.get("별명가리기"): R(d,x+32,y+412,356,58,W,8);T(d,x+210,y+451,"곧 공개",28,0,P,"m")
-    else: T(d,x+30,y+462,nick,60,1,K,mx=356)
-    for i,(a,b) in enumerate([(a,b) for a,b in(("하트",htxt),("스토리",stories and comma(stories)),("올린 글",posts and comma(posts))) if b]): T(d,x+32,y+526+i*46,a,28,0,K);T(d,x+388,y+526+i*46,b,36,1,K,"r")
-    save(m,1)
-else: SKIP.append("1 결산 카드: 별명이나 숫자가 없음")
-# 2 최애 입장권
-if A:
-    m,d=new(C);o=0 if len(A)>1 else 91;R(d,56,56+o,968,470,K,26);O(d,724,56+o,24,C);O(d,724,526+o,24,C)
-    for i in range(22): O(d,724,102+i*18+o,3,C)
-    T(d,96,124+o,YEAR+" 올해의 최애 입장권",34);T(d,90,250+o,A[0][0],104,1,C,mx=590,e=-.055);horse(d,"달리기",C,W,400,512+o,1.2)
-    T(d,874,124+o,"올해 누른 하트" if not D.get("저장포함") else "올해 하트와 저장",28,a="m");T(d,874,266+o,comma(A[0][1]),142,1,a="m",mx=250,e=-.06);R(d,790,302+o,168,56,C,28);T(d,874,341+o,"올해 1위",30,1,K,"m")
-    x=780;i=0;B=[5,3,8,3,3,6,10,3,5,3,8,5,3,3,10,3,6,3,5,8,3,5]
-    while x<966: d.rectangle([x*S,(402+o)*S,min(x+B[i%22],966)*S,(482+o)*S],fill=W);x+=B[i%22]+5;i+=1
-    r=A[1:];w=(968-24*(len(r)-1))/max(len(r),1)
-    for i,(n,v) in enumerate(r): x=56+i*(w+24);R(d,x,566,w,150,W,18);T(d,x+22,606,f"{i+2}위",26,1,P);T(d,x+20,664,comma(v),52,1,K);T(d,x+22,698,n,24,0,P,mx=w-39)
-    save(m,2)
-else: SKIP.append("2 최애 입장권: 최애계정 없음")
-# 3 별명
-if nick:
-    m,d=new(P);T(d,56,84,"올해 당신은",38);p=nick.split()
+def wide():
+    # 1 결산 카드
+    if nick and(htxt or stories or posts):
+        m,d=new(W)
+        if A: R(d,-196,100,420,584,K,30);T(d,192,196,comma(A[0][1]),92,1,C,"r",mx=180);T(d,192,244,"올해의 최애",28,a="r");horse(d,"달리기",W,P,92,560,1.05)
+        q,l=(stories,"올린 스토리") if stories else(posts,"올린 글") if posts else(hearts,"누른 하트")
+        if q:
+            R(d,856,100,420,584,P,30);T(d,886,196,comma(q),92,1,mx=180);T(d,886,244,l,28)
+            for i in range(min(63,q)): O(d,902+i%7*30,636-i//7*36,12.5,None,C,4)
+        x,y=330,52;R(d,x,y,420,660,C,30);T(d,x+32,y+56,YEAR,34,1,K);T(d,x+388,y+56,"인스타 결산",26,0,K,"r");R(d,x+32,y+82,356,268,P,18);horse(d,"인사",C,W,x+210,y+350,1.28)
+        T(d,x+32,y+398,"올해 나는",26,0,K)
+        if D.get("별명가리기"): R(d,x+32,y+412,356,58,W,8);T(d,x+210,y+451,"곧 공개",28,0,P,"m")
+        else: T(d,x+30,y+462,nick,60,1,K,mx=356)
+        for i,(a,b) in enumerate([(a,b) for a,b in(("하트",htxt),("스토리",stories and comma(stories)),("올린 글",posts and comma(posts))) if b]): T(d,x+32,y+526+i*46,a,28,0,K);T(d,x+388,y+526+i*46,b,36,1,K,"r")
+        save(m,1)
+    else: SKIP.append("1 결산 카드: 별명이나 숫자가 없음")
+    # 2 최애 입장권
+    if A:
+        m,d=new(C);o=0 if len(A)>1 else 91;R(d,56,56+o,968,470,K,26);O(d,724,56+o,24,C);O(d,724,526+o,24,C)
+        for i in range(22): O(d,724,102+i*18+o,3,C)
+        T(d,96,124+o,YEAR+" 올해의 최애 입장권",34);T(d,90,250+o,A[0][0],104,1,C,mx=590,e=-.055);horse(d,"달리기",C,W,400,512+o,1.2)
+        T(d,874,124+o,LOVE,28,a="m");T(d,874,266+o,comma(A[0][1]),142,1,a="m",mx=250,e=-.06);R(d,790,302+o,168,56,C,28);T(d,874,341+o,"올해 1위",30,1,K,"m")
+        x=780;i=0;B=[5,3,8,3,3,6,10,3,5,3,8,5,3,3,10,3,6,3,5,8,3,5]
+        while x<966: d.rectangle([x*S,(402+o)*S,min(x+B[i%22],966)*S,(482+o)*S],fill=W);x+=B[i%22]+5;i+=1
+        r=A[1:];w=(968-24*(len(r)-1))/max(len(r),1)
+        for i,(n,v) in enumerate(r): x=56+i*(w+24);R(d,x,566,w,150,W,18);T(d,x+22,606,f"{i+2}위",26,1,P);T(d,x+20,664,comma(v),52,1,K);T(d,x+22,698,n,24,0,P,mx=w-39)
+        save(m,2)
+    else: SKIP.append("2 최애 입장권: 최애계정 없음")
+    # 3 별명
+    if nick:
+        m,d=new(P);T(d,56,84,"올해 나는",38);p=nick.split()
+        if len(p)>2:
+            c=min(range(1,len(p)),key=lambda i:abs(len(" ".join(p[:i]))-len(" ".join(p[i:]))));p=[" ".join(p[:c])," ".join(p[c:])]
+        z=min([190]+[next(z for z in range(190,39,-2) if wid(t,z,1,-.07)<=600 or z<=40) for t in p])
+        g=z;y0=290+(190-z)*.35 if len(p)==2 else 370
+        for i,t in enumerate(p): T(d,50,y0+i*g,t,z,1,C,mx=600,e=-.07)
+        if D.get("별명한줄"): T(d,56,566,D["별명한줄"],36,mx=640)
+        for i,t in enumerate((D.get("관심주제") or [])[:3]): T(d,56+i*190,660,t["주제"],28,mx=172);T(d,56+i*190,714,comma(num(t["수"],"관심주제")),50,1,mx=172)
+        symbol(d,D.get("상징"));horse(d,"올려보기",C,W,652,764,.8);save(m,3)
+    else: SKIP.append("3 별명: 별명 없음")
+    # 4 올린 글
+    if PM:
+        m,d=new(K);A5=PM;k=top_months(A5);T(d,56,84,f"올해 올린 글 {comma(posts)}개",38)
+        T(d,52,186,f"{k[0]}월에 제일 바빴어요" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 바빴어요" if len(k)==2 else "한 해 내내 꾸준했어요",88,1,C,mx=968,e=-.06)
+        F=photos("글사진",6);w=(968-60)/6
+        for i,p in enumerate(F): pic(m,p,56+i*(w+12),222,w,w*1.25)
+        c=968/12;H=234 if F else 440;q=H/max(A5);lo=max(i for i in range(12) if A5[i]==min(A5))
+        for i,v in enumerate(A5):
+            x=56+i*c
+            if v: R(d,x+5,716-v*q,c-10,v*q,C if i+1 in k else P)
+            T(d,x+c/2,750,f"{i+1}월",24,0,a="m")
+            if i+1 in k: T(d,x+c/2,758-v*q,comma(v),34,1,K,"m",mx=c-14)
+        if A5[lo]*q<H*.75: horse(d,"졸기",C,W,56+(lo+.5)*c-4,718-A5[lo]*q,.5)
+        save(m,4)
+    elif TP:
+        m,d=new(K);T(d,56,84,"내가 제일 빠진 주제",38);T(d,52,200,TP[0][0],110,1,C,mx=968,e=-.06)
+        H=min(150,430/len(TP));mxv=TP[0][1]
+        for i,(t,v) in enumerate(TP):
+            y=262+i*(H+16);w=max(968*v/mxv,120);R(d,56,y,w,H,C if i==0 else P,18)
+            lw=wid(clean(t),36,0,-.045)+48;inn=w>lw+190
+            T(d,84 if inn else 56+w+20,y+H/2+13,t,36,0,K if inn and i==0 else W)
+            T(d,56+w-28 if inn else 56+w+lw-10,y+H/2+19,comma(v),52,1,K if inn and i==0 else W,"r" if inn else "l")
+        horse(d,"올려보기",W,C,940,764,.62);save(m,4)
+    else: SKIP.append("4 올린 글: 올해 올린 글과 관심주제가 없거나 조회하지 못함")
+    # 5 스토리
+    if SM:
+        m,d=new(W);c=968/12;k=top_months(SM);lo=SM.index(min(SM));T(d,52,214,comma(stories),220,1,K,mx=640,e=-.06)
+        T(d,1024,84,(f"{k[0]}월이 최다" if len(k)==1 else f"{k[0]}월과 {k[1]}월이 최다" if len(k)==2 else "한 달 최다"),36,0,C,"r");T(d,1024,132,f"{comma(max(SM))}개",36,0,C,"r")
+        u=unit(max(SM),100);N=[math.ceil(v/u) for v in SM];per,rr,sx,h,lw=(1,29,0,64,6) if max(N)<=6 else(2,16.5,37,37,4) if max(N)<=24 else(4,8.6,18,28.5,2.6) if max(N)<=64 else(5,6.6,14.6,22,2.1)
+        if u>1: T(d,1024,180,f"동그라미 하나 = {u}개",26,0,P,"r")
+        for i,v in enumerate(N):
+            f=C if i+1 in k else P
+            for j in range(v): O(d,56+(i+.5)*c-(per-1)*sx/2+j%per*sx+(.67 if per==4 else 0),709-rr-j//per*h+(-.4 if per>=4 else 0),rr,None,f,lw)
+            T(d,56+(i+.5)*c,750,f"{i+1}월",24,0,f,"m")
+        top=max(math.ceil(N[i]/per) for i in(max(lo-1,0),lo,min(lo+1,11)))
+        if top*h<=350: horse(d,"달리기",K,C,min(max(56+(lo+.5)*c,96),984),700-top*h-4,.5)
+        save(m,5)
+    else: SKIP.append("5 스토리: 올해 올린 스토리가 없거나 조회하지 못함")
+    # 6 두 얼굴
+    a,b=D.get("혼자") or {},D.get("남들") or {};na,nb=num(a.get("수"),"혼자"),num(b.get("수"),"남들")
+    if na and nb and a.get("별명") and b.get("별명"):
+        m,d=new(C);R(d,48,44,484,800,W,30);R(d,548,44,484,800,K,30)
+        T(d,84,104,"혼자 있을 때 나는",32,0,P);T(d,80,190,a["별명"],72,1,K,mx=412);T(d,84,244,a.get("설명",""),30,0,P,mx=412)
+        u=dots(d,na,86,284,412,248,"책갈피",P)
+        if u>1: T(d,84,564,f"책갈피 하나 = {u}개",24,0,P)
+        T(d,84,626,"저장한 글",28,0,P);T(d,80,712,comma(na)+"개",84,1,K,mx=230);horse(d,"졸기",C,K,416,764,.92)
+        T(d,584,104,"남들 앞에서 나는",32);T(d,580,190,b["별명"],72,1,C,mx=412,e=-.065);T(d,584,244,b.get("설명",""),30,mx=412)
+        F=photos("스토리사진",3)
+        if len(F)==3:
+            for i,p in enumerate(F): pic(m,p,584+i*140,284,132,235)
+        else:
+            u=dots(d,nb,584,284,412,248,"스토리",C)
+            if u>1: T(d,584,564,f"동그라미 하나 = {u}개",24)
+        T(d,584,626,"올린 스토리",28);T(d,580,712,comma(nb)+"개",84,1,C,mx=230);horse(d,"서기",C,W,916,764,.92);save(m,6)
+    else: SKIP.append("6 두 얼굴: 저장 주제나 스토리 주제가 없음")
+# 세로 스토리 카드 1080x1920. 인스타 화면 단추에 가리는 위 260, 아래 340에는 글을 두지 않는다
+def base(bg,f,sub=None):
+    m,d=new(bg,1920);T(d,90,306,YEAR,46,1,f);T(d,990,304,sub or "인스타 결산",34,0,f,"r")
+    if D.get("만든곳"): T(d,540,1606,D["만든곳"],28,0,f,"m")
+    return m,d
+def most(k,t): return f"{k[0]}월에 {t}" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 {t}" if len(k)==2 else None
+def lines(p):
+    p=p.split()
     if len(p)>2:
         c=min(range(1,len(p)),key=lambda i:abs(len(" ".join(p[:i]))-len(" ".join(p[i:]))));p=[" ".join(p[:c])," ".join(p[c:])]
-    z=min([190]+[next(z for z in range(190,39,-2) if wid(t,z,1,-.07)<=600 or z<=40) for t in p])
-    g=z;y0=290+(190-z)*.35 if len(p)==2 else 370
-    for i,t in enumerate(p): T(d,50,y0+i*g,t,z,1,C,mx=600,e=-.07)
-    if D.get("별명한줄"): T(d,56,566,D["별명한줄"],36,mx=640)
-    for i,t in enumerate((D.get("관심주제") or [])[:3]): T(d,56+i*190,660,t["주제"],28,mx=172);T(d,56+i*190,714,comma(num(t["수"],"관심주제")),50,1,mx=172)
-    symbol(d,D.get("상징"));horse(d,"올려보기",C,W,652,764,.8);save(m,3)
-else: SKIP.append("3 별명: 별명 없음")
-# 4 올린 글
-if PM:
-    m,d=new(K);A5=PM;k=top_months(A5);T(d,56,84,f"올해 올린 글 {comma(posts)}개",38)
-    T(d,52,186,f"{k[0]}월에 제일 바빴어요" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 바빴어요" if len(k)==2 else "한 해 내내 꾸준했어요",88,1,C,mx=968,e=-.06)
-    F=photos("글사진",6);w=(968-60)/6
-    for i,p in enumerate(F): pic(m,p,56+i*(w+12),222,w,w*1.25)
-    c=968/12;H=234 if F else 440;q=H/max(A5);lo=max(i for i in range(12) if A5[i]==min(A5))
-    for i,v in enumerate(A5):
-        x=56+i*c
-        if v: R(d,x+5,716-v*q,c-10,v*q,C if i+1 in k else P)
-        T(d,x+c/2,750,f"{i+1}월",24,0,a="m")
-        if i+1 in k: T(d,x+c/2,758-v*q,comma(v),34,1,K,"m",mx=c-14)
-    if A5[lo]*q<H*.75: horse(d,"졸기",C,W,56+(lo+.5)*c-4,718-A5[lo]*q,.5)
-    save(m,4)
-elif TP:
-    m,d=new(K);T(d,56,84,"내가 제일 빠진 주제",38);T(d,52,200,TP[0][0],110,1,C,mx=968,e=-.06)
-    H=min(150,430/len(TP));mxv=TP[0][1]
-    for i,(t,v) in enumerate(TP):
-        y=262+i*(H+16);w=max(968*v/mxv,120);R(d,56,y,w,H,C if i==0 else P,18)
-        lw=wid(clean(t),36,0,-.045)+48;inn=w>lw+190
-        T(d,84 if inn else 56+w+20,y+H/2+13,t,36,0,K if inn and i==0 else W)
-        T(d,56+w-28 if inn else 56+w+lw-10,y+H/2+19,comma(v),52,1,K if inn and i==0 else W,"r" if inn else "l")
-    horse(d,"올려보기",W,C,940,764,.62);save(m,4)
-else: SKIP.append("4 올린 글: 올해 올린 글과 관심주제가 없거나 조회하지 못함")
-# 5 스토리
-if SM:
-    m,d=new(W);c=968/12;k=top_months(SM);lo=SM.index(min(SM));T(d,52,214,comma(stories),220,1,K,mx=640,e=-.06)
-    T(d,1024,84,(f"{k[0]}월이 최다" if len(k)==1 else f"{k[0]}월과 {k[1]}월이 최다" if len(k)==2 else "한 달 최다"),36,0,C,"r");T(d,1024,132,f"{comma(max(SM))}개",36,0,C,"r")
-    u=unit(max(SM),100);N=[math.ceil(v/u) for v in SM];per,rr,sx,h,lw=(1,29,0,64,6) if max(N)<=6 else(2,16.5,37,37,4) if max(N)<=24 else(4,8.6,18,28.5,2.6) if max(N)<=64 else(5,6.6,14.6,22,2.1)
-    if u>1: T(d,1024,180,f"동그라미 하나 = {u}개",26,0,P,"r")
-    for i,v in enumerate(N):
-        f=C if i+1 in k else P
-        for j in range(v): O(d,56+(i+.5)*c-(per-1)*sx/2+j%per*sx+(.67 if per==4 else 0),709-rr-j//per*h+(-.4 if per>=4 else 0),rr,None,f,lw)
-        T(d,56+(i+.5)*c,750,f"{i+1}월",24,0,f,"m")
-    top=max(math.ceil(N[i]/per) for i in(max(lo-1,0),lo,min(lo+1,11)))
-    if top*h<=350: horse(d,"달리기",K,C,min(max(56+(lo+.5)*c,96),984),700-top*h-4,.5)
-    save(m,5)
-else: SKIP.append("5 스토리: 올해 올린 스토리가 없거나 조회하지 못함")
-# 6 두 얼굴
-a,b=D.get("혼자") or {},D.get("남들") or {};na,nb=num(a.get("수"),"혼자"),num(b.get("수"),"남들")
-if na and nb and a.get("별명") and b.get("별명"):
-    m,d=new(C);R(d,48,44,484,800,W,30);R(d,548,44,484,800,K,30)
-    T(d,84,104,"혼자 있을 때 나는",32,0,P);T(d,80,190,a["별명"],72,1,K,mx=412);T(d,84,244,a.get("설명",""),30,0,P,mx=412)
-    u=dots(d,na,86,284,412,248,"책갈피",P)
-    if u>1: T(d,84,564,f"책갈피 하나 = {u}개",24,0,P)
-    T(d,84,626,"저장한 글",28,0,P);T(d,80,712,comma(na)+"개",84,1,K,mx=230);horse(d,"졸기",C,K,416,764,.92)
-    T(d,584,104,"남들 앞에서 나는",32);T(d,580,190,b["별명"],72,1,C,mx=412,e=-.065);T(d,584,244,b.get("설명",""),30,mx=412)
-    F=photos("스토리사진",3)
-    if len(F)==3:
-        for i,p in enumerate(F): pic(m,p,584+i*140,284,132,235)
-    else:
-        u=dots(d,nb,584,284,412,248,"스토리",C)
-        if u>1: T(d,584,564,f"동그라미 하나 = {u}개",24)
-    T(d,584,626,"올린 스토리",28);T(d,580,712,comma(nb)+"개",84,1,C,mx=230);horse(d,"서기",C,W,916,764,.92);save(m,6)
-else: SKIP.append("6 두 얼굴: 저장 주제나 스토리 주제가 없음")
-# 7 세로 스토리 카드 1080x1920. 인스타 화면 단추에 가리는 위 260, 아래 340은 비운다
-if nick and(htxt or A or TP):
-    m,d=new(W,1920);nz=min(168,next((z for z in range(168,39,-2) if wid(nick,z,1,-.06)<=900),40))
-    st7=[(a,b) for a,b in(("하트",htxt),("스토리",stories and comma(stories)),("올린 글",posts and comma(posts))) if b]
-    L7=[q for q in(("올해의 최애",[a for a,_ in A[:3]]),("관심 주제",[t for t,_ in TP])) if q[1]]
-    rows=max([len(q[1]) for q in L7] or [0]);tot=60+430+104+nz+(170 if st7 else 0)+(110+rows*62 if L7 else 0)
-    y=260+max(0,(1320-tot)/2)
-    T(d,90,y+34,YEAR,46,1,K);T(d,990,y+32,"인스타 결산",36,0,K,"r");y+=60
+    return p
+def s_sum():
+    m,d=base(W,K);nz=min(168,next((z for z in range(168,39,-2) if wid(nick,z,1,-.06)<=900),40))
+    st=[(a,b) for a,b in(("하트",htxt),("스토리",stories and comma(stories)),("올린 글",posts and comma(posts))) if b]
+    L=[q for q in(("올해의 최애",[mask(a) for a,_ in A0[:3]]),("관심 주제",[t for t,_ in TP])) if q[1]]
+    rows=max([len(q[1]) for q in L] or [0]);y=340+max(0,(1240-(430+104+nz+(170 if st else 0)+(110+rows*62 if L else 0)))/2)
     R(d,90,y,900,430,P,36);horse(d,"인사",C,W,540,y+430,2.05);y+=430
     T(d,92,y+76,"올해 나는",38,0,P);T(d,86,y+88+nz*.86,nick,nz,1,C,mx=900,e=-.06);y+=104+nz
-    if st7:
-        g=900/len(st7)
-        for i,(a,b) in enumerate(st7): T(d,92+i*g,y+50,a,34,0,P);T(d,90+i*g,y+126,b,80,1,K,mx=g-24)
+    if st:
+        g=900/len(st)
+        for i,(a,b) in enumerate(st): T(d,92+i*g,y+50,a,34,0,P);T(d,90+i*g,y+126,b,80,1,K,mx=g-24)
         y+=170
-    if L7:
-        d.rectangle([90*S,(y+14)*S,990*S,(y+17)*S],fill=mix(W,P,.35));g=900/len(L7)
-        for i,(a,v) in enumerate(L7):
+    if L:
+        d.rectangle([90*S,(y+14)*S,990*S,(y+17)*S],fill=mix(W,P,.35));g=900/len(L)
+        for i,(a,v) in enumerate(L):
             T(d,92+i*g,y+76,a,34,0,P)
             for j,t in enumerate(v): T(d,92+i*g,y+144+j*62,f"{j+1}",40,1,C);T(d,130+i*g,y+144+j*62,t,40,0,K,mx=g-66)
-    save(m,7,1920)
-else: SKIP.append("7 스토리 카드: 별명이나 숫자가 없음")
-print("만든 카드:",", ".join(f"wrapped_{n}.png" for n in MADE) or "없음")
+    keep(m,1)
+def s_love():
+    m,d=base(C,K);r=A0[1:5];o=0 if r else 150
+    T(d,90,420+o,"올해 내 마음을 제일 많이 가져간",44,0,K,mx=900)
+    R(d,70,470+o,940,700,K,36);O(d,70,960+o,30,C);O(d,1010,960+o,30,C)
+    for i in range(35): O(d,122+i*24.6,960+o,4,C)
+    T(d,120,550+o,"올해의 최애 입장권",40);T(d,114,690+o,mask(A0[0][0]),132,1,C,mx=850,e=-.055);horse(d,"달리기",C,W,540,944+o,1.18)
+    T(d,120,1024+o,LOVE,32);T(d,114,1140+o,comma(A0[0][1]),130,1,W,mx=440,e=-.06)
+    x=620;i=0;B=[6,3,9,4,4,7,12,4,6,4,9,6,4,4,12,4,7,4,6,9,4,6]
+    while x<950: d.rectangle([x*S,(1010+o)*S,min(x+B[i%22],950)*S,(1130+o)*S],fill=W);x+=B[i%22]+6;i+=1
+    for i,(n,v) in enumerate(r):
+        x,y=70+i%2*480,1200+i//2*180;w=940 if len(r)%2 and i==len(r)-1 else 460
+        R(d,x,y,w,160,W,24);T(d,x+30,y+52,f"{i+2}위",32,1,P);T(d,x+30,y+124,mask(n),42,0,K,mx=w-60);T(d,x+w-28,y+66,comma(v),54,1,C,"r",mx=200)
+    keep(m,2)
+def s_nick():
+    m,d=new(P,1920);k=D.get("상징");T(d,90,306,YEAR+" 인스타 결산",40,0)
+    symbol(d,k,800,470,1.05);horse(d,"올려보기",C,W,310,690,1.75)
+    p=lines(nick);z=min([300]+[next(z for z in range(300,39,-2) if wid(t,z,1,-.07)<=900 or z<=40) for t in p])
+    T(d,92,800,"올해 나는",50);y=830+z*.86
+    for t in p: T(d,82,y,t,z,1,C,mx=910,e=-.07);y+=z*.98
+    y+=-z*.98+90
+    if D.get("별명한줄"): T(d,92,y,D["별명한줄"],50,mx=900);y+=60
+    if TP and y<1440:
+        g=900/len(TP)
+        for i,(t,v) in enumerate(TP): T(d,92+i*g,1490,t,34,mx=g-20);T(d,90+i*g,1560,comma(v),64,1,mx=g-24)
+    keep(m,3)
+def s_fans():
+    m,d=base(W,K);T(d,90,420,"올해 내 글에 하트를 제일 많이 눌러 준",44,0,P,mx=900);T(d,84,572,"고마운 단골" if len(FN)>1 else "고마운 한 사람",160,1,C,mx=910,e=-.06)
+    b=1530;w=286;pos=[540,233,847];top=max(v for _,v in FN);col=[C,P,K]
+    for i,(n,v) in enumerate(FN):
+        h=max(200,560*v/top);x=pos[i]-w/2;R(d,x,b-h,w,h,col[i],24);d.rectangle([x*S,(b-40)*S,(x+w)*S,b*S],fill=col[i])
+        T(d,pos[i],b-h+64,f"{i+1}위",36,1,W,"m");T(d,pos[i],b-h+160,comma(v),96,1,W if i else K,"m",mx=w-40);T(d,pos[i],b-h-24,mask(n),40,0,K,"m",mx=w)
+    horse(d,"인사",K,C,540,b-560-76,1.05)
+    q=num(D.get("단골기준글"),"단골기준글")
+    if q: T(d,540,1574,f"올해 글 {comma(q)}개 기준",28,0,P,"m")
+    keep(m,4)
+def s_post():
+    m,d=base(K,W);k=top_months(PM);bp=D.get("최고글") or {};f=base_dir/str(bp.get("사진") or "-");has=f.is_file()
+    T(d,84,450,most(k,"제일 바빴어요") or "한 해 내내 꾸준했어요",118,1,C,mx=910,e=-.06)
+    w=D.get("자주올린때") or {};when=" ".join(x for x in(w.get("요일"),w.get("시간")) if x)
+    I=[q for q in(("올해 올린 글",f"{comma(posts)}개"),("제일 사랑받은 글",f"하트 {comma(num(bp.get('하트'),'최고글'))}" if bp.get("하트") else None),("자주 올린 때",when or None),("가장 오래 쉰 기간",f"{comma(num(D.get('쉰기간'),'쉰기간'))}일" if D.get("쉰기간") else None)) if q[1]]
+    if has:
+        pic(m,str(f),90,510,480,600)
+        for i,(a,b) in enumerate(I): T(d,620,546+i*152,a,34,0);T(d,616,620+i*152,b,66,1,C if a=="제일 사랑받은 글" else W,mx=374)
+        y0=1190
+    else:
+        for i,(a,b) in enumerate(I): T(d,92+i%2*450,560+i//2*160,a,34,0);T(d,88+i%2*450,640+i//2*160,b,72,1,C if a=="제일 사랑받은 글" else W,mx=430)
+        y0=940 if len(I)>2 else 780
+    c=900/12;H=1520-y0;q=H/max(PM);lo=max(i for i in range(12) if PM[i]==min(PM))
+    for i,v in enumerate(PM):
+        x=90+i*c
+        if v: R(d,x+4,1530-v*q,c-8,v*q,C if i+1 in k else P)
+        T(d,x+c/2,1570,f"{i+1}월",26,0,a="m")
+        if i+1 in k: T(d,x+c/2,1530-v*q+44,comma(v),36,1,K,"m",mx=c-14)
+    if PM[lo]*q<H*.6: horse(d,"졸기",C,W,90+(lo+.5)*c-4,1532-PM[lo]*q,.62)
+    keep(m,5)
+def s_story():
+    m,d=base(W,K);k=top_months(SM);T(d,90,420,"올해 올린 스토리",44,0,P);T(d,78,690,comma(stories),330,1,K,mx=900,e=-.06)
+    T(d,86,810,most(k,"할 말이 제일 많았어요") or "한 해 내내 할 말이 많았어요",84,1,C,mx=905,e=-.06)
+    u=unit(max(SM),100);N=[math.ceil(v/u) for v in SM];c=75
+    per,rr,sx,h,lw=(1,26,0,58,6) if max(N)<=10 else(2,15,34,34,4) if max(N)<=32 else(4,7.6,16.8,24,2.5)
+    if u>1: T(d,990,880,f"동그라미 하나 = {u}개",28,0,P,"r")
+    for i,v in enumerate(N):
+        f=C if i+1 in k else P;x=90+(i+.5)*c
+        for j in range(v): O(d,x-(per-1)*sx/2+j%per*sx,1520-rr-j//per*h,rr,None,f,lw)
+        T(d,x,1570,f"{i+1}월",26,0,f,"m")
+    lo=SM.index(min(SM));t=max(math.ceil(N[i]/per) for i in(max(lo-1,0),lo,min(lo+1,11)))
+    if t*h<=460: horse(d,"달리기",K,C,min(max(90+(lo+.5)*c,150),930),1508-t*h,.62)
+    keep(m,6)
+def s_two(a,b,na,nb):
+    m,d=new(C,1920)
+    for q,(y,bg,fg,ac,lab,x,n,l,kind,ho,hb,hm) in enumerate(((250,W,K,P,"혼자 있을 때 나는",a,na,"저장한 글","책갈피","졸기",C,K),(926,K,W,W,"남들 앞에서 나는",b,nb,"올린 스토리","스토리","서기",C,W))):
+        R(d,60,y,960,656,bg,40);T(d,112,y+78,lab,42,0,ac);T(d,106,y+206,x["별명"],128,1,K if q==0 else C,mx=860,e=-.06);T(d,112,y+274,x.get("설명",""),40,0,ac,mx=850)
+        F=photos("스토리사진",3) if q else []
+        if len(F)==3:
+            for i,p in enumerate(F): pic(m,p,112+i*166,y+312,154,206)
+        else:
+            u=dots(d,n,112,y+312,520,216,kind,P if q==0 else C,27)
+            if u>1: T(d,1000-30,y+78,f"하나 = {u}개",28,0,ac,"r")
+        T(d,112,y+616,l,34,0,ac);T(d,112+wid(l,34,0,-.045)+22,y+618,comma(n)+"개",84,1,K if q==0 else C,mx=360);horse(d,ho,hb,hm,830,y+656,1.5)
+    keep(m,7)
+def tall():
+    global HIDE
+    a,b=D.get("혼자") or {},D.get("남들") or {};na,nb=num(a.get("수"),"혼자"),num(b.get("수"),"남들")
+    J=[(1,"결산",nick and(htxt or A0 or TP),s_sum,"별명이나 숫자가 없음"),(2,"올해의 최애",A0,s_love,"최애계정 없음"),(3,"별명",nick,s_nick,"별명 없음"),(4,"단골",FN,s_fans,"올린 글이 없거나 하트를 누른 사람을 조회하지 못함"),
+       (5,"올린 글",PM,s_post,"올해 올린 글이 없거나 조회하지 못함"),(6,"스토리",SM,s_story,"올해 올린 스토리가 없거나 조회하지 못함"),(7,"두 얼굴",na and nb and a.get("별명") and b.get("별명"),lambda: s_two(a,b,na,nb),"저장 주제나 스토리 주제가 없음")]
+    for n,t,ok,f,why in J:
+        if ok: f()
+        else: SKIP.append(f"{n} {t}: {why}")
+    if not HIDE:
+        HIDE=True   # 다른 사람 계정 이름을 가린 판
+        for n,_,ok,f,_ in J:
+            if ok and(n in(2,4) or n==1 and A0): f()
+wide() if WIDE else tall()
+print("만든 카드:",", ".join(MADE) or "없음")
 for t in SKIP: print("건너뜀:",t)
