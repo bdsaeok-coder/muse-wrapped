@@ -300,9 +300,10 @@ def s_nick():
 def s_fans():
     m,d=base(W,K);T(d,90,420,"올해 내 글에 하트를 제일 많이 눌러 준",44,0,P,mx=900);T(d,84,572,"고마운 단골" if len(FN)>1 else "고마운 한 사람",160,1,C,mx=910,e=-.06)
     b=1530;w=286;pos=[540,233,847];top=max(v for _,v in FN);col=[C,P,K]
+    rank=lambda i:("공동 " if sum(v==FN[i][1] for _,v in FN)>1 else "")+f"{1+sum(v>FN[i][1] for _,v in FN)}위"
     for i,(n,v) in enumerate(FN):
         h=max(200,560*v/top);x=pos[i]-w/2;R(d,x,b-h,w,h,col[i],24);d.rectangle([x*S,(b-40)*S,(x+w)*S,b*S],fill=col[i])
-        T(d,pos[i],b-h+64,f"{i+1}위",36,1,W,"m");T(d,pos[i],b-h+160,comma(v),96,1,W if i else K,"m",mx=w-40);T(d,pos[i],b-h-24,mask(n),40,0,K,"m",mx=w)
+        T(d,pos[i],b-h+64,rank(i),36,1,W,"m");T(d,pos[i],b-h+160,comma(v),96,1,W if i else K,"m",mx=w-40);T(d,pos[i],b-h-24,mask(n),40,0,K,"m",mx=w)
     horse(d,"인사",K,C,540,b-560-76,1.05)
     q=num(D.get("단골기준글"),"단골기준글")
     if q: T(d,540,1574,f"올해 글 {comma(q)}개 기준",28,0,P,"m")
