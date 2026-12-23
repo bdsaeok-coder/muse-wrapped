@@ -331,6 +331,8 @@ def s_post():
 def s_story():
     m,d=base(W,K);k=top_months(SM);T(d,90,420,"올해 올린 스토리",44,0,P);T(d,78,690,comma(stories),330,1,K,mx=900,e=-.06)
     T(d,86,810,most(k,"할 말이 제일 많았어요") or "한 해 내내 할 말이 많았어요",84,1,C,mx=905,e=-.06)
+    v=num((D.get("최고스토리") or {}).get("조회"),"최고스토리")
+    if v: w=(D.get("최고스토리") or {}).get("날짜");T(d,90,882,f"{w} 스토리가 {comma(v)}회로 제일 인기였어요" if w else f"제일 인기 있던 스토리는 {comma(v)}회",42,0,K,mx=620 if max(SM)>100 else 900)
     u=unit(max(SM),100);N=[math.ceil(v/u) for v in SM];c=75
     per,rr,sx,h,lw=(1,26,0,58,6) if max(N)<=10 else(2,15,34,34,4) if max(N)<=32 else(4,7.6,16.8,24,2.5)
     if u>1: T(d,990,880,f"동그라미 하나 = {u}개",28,0,P,"r")
