@@ -2,7 +2,10 @@
 
 내 인스타 2026년을 스토리에 올릴 카드로 뽑는 도구입니다. 메타의 에이전트 뮤즈(Muse)에서 씁니다.
 
-<p><img src="example/story_1.png" width="24%"> <img src="example/story_2.png" width="24%"> <img src="example/story_3.png" width="24%"> <img src="example/story_6.png" width="24%"></p>
+<p><img src="example/story_1.png" width="24%"> <img src="example/story_2.png" width="24%"> <img src="example/story_3.png" width="24%"> <img src="example/story_4.png" width="24%"></p>
+<p><img src="example/story_5.png" width="24%"> <img src="example/story_6.png" width="24%"> <img src="example/story_7.png" width="24%"></p>
+
+에디터 기록으로 그린 예시입니다. 다른 사람 계정은 가리고 사진은 뺐습니다.
 
 ## 쓰는 법
 1. 뮤즈에 내 인스타 계정을 연결합니다.
@@ -24,6 +27,10 @@
 | story_7 | 혼자 있을 때와 남들 앞의 나 | 저장과 스토리 |
 
 모두 1080x1920입니다. 글자는 인스타 화면의 단추에 가리지 않는 자리에 있습니다. 기록이 없는 카드는 건너뜁니다.
+
+올린 글과 스토리가 없어도 좋아요와 저장이 있으면 아래 3장이 나옵니다. 에디터 기록에서 올린 글과 스토리를 빼고 그린 예시입니다.
+
+<p><img src="example/no_posts_1.png" width="24%"> <img src="example/no_posts_2.png" width="24%"> <img src="example/no_posts_3.png" width="24%"></p>
 
 1, 2, 4번은 다른 사람 계정을 가린 `_hide` 판이 함께 나옵니다. 친구 이름이 보이는 카드는 올리기 전에 친구에게 먼저 물어봐 주세요.
 
