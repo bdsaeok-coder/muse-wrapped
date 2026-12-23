@@ -52,6 +52,7 @@ def unit(n,mx):
     for u in(1,2,5,10,20,50,100,200,500,1000,2000,5000,10000):
         if math.ceil(n/u)<=mx: return u
     return math.ceil(n/mx)
+LOW=5  # 한 해 합계가 이보다 적으면 "제일 바빴어요" 대신 개수를 그대로 말한다
 def top_months(A):
     k=[i+1 for i,v in enumerate(A) if v==max(A)]
     return k
@@ -192,10 +193,10 @@ def wide():
     # 4 올린 글
     if PM:
         m,d=new(K);A5=PM;k=top_months(A5);T(d,56,84,f"올해 올린 글 {comma(posts)}개",38)
-        T(d,52,186,f"{k[0]}월에 제일 바빴어요" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 바빴어요" if len(k)==2 else "한 해 내내 꾸준했어요",88,1,C,mx=968,e=-.06)
+        T(d,52,186,f"올해 딱 {posts}개 올렸어요" if posts<LOW else f"{k[0]}월에 제일 바빴어요" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 바빴어요" if len(k)==2 else "한 해 내내 꾸준했어요",88,1,C,mx=968,e=-.06)
         F=photos("글사진",6);w=(968-60)/6
         for i,p in enumerate(F): pic(m,p,56+i*(w+12),222,w,w*1.25)
-        c=968/12;H=234 if F else 440;q=H/max(A5);lo=max(i for i in range(12) if A5[i]==min(A5))
+        c=968/12;H=234 if F else 440;q=H/max(max(A5),LOW if stories<LOW else 1);lo=max(i for i in range(12) if A5[i]==min(A5))
         for i,v in enumerate(A5):
             x=56+i*c
             if v: R(d,x+5,716-v*q,c-10,v*q,C if i+1 in k else P)
@@ -310,9 +311,9 @@ def s_fans():
     keep(m,4)
 def s_post():
     m,d=base(K,W);k=top_months(PM);bp=D.get("최고글") or {};f=base_dir/str(bp.get("사진") or "-");has=f.is_file()
-    T(d,84,450,most(k,"제일 바빴어요") or "한 해 내내 꾸준했어요",118,1,C,mx=910,e=-.06)
+    T(d,84,450,f"올해 딱 {posts}개 올렸어요" if posts<LOW else most(k,"제일 바빴어요") or "한 해 내내 꾸준했어요",118,1,C,mx=910,e=-.06)
     w=D.get("자주올린때") or {};when=" ".join(x for x in(w.get("요일"),w.get("시간")) if x)
-    I=[q for q in(("올해 올린 글",f"{comma(posts)}개"),("제일 사랑받은 글",f"하트 {comma(num(bp.get('하트'),'최고글'))}" if bp.get("하트") else None),("자주 올린 때",when or None),("가장 오래 쉰 기간",f"{comma(num(D.get('쉰기간'),'쉰기간'))}일" if D.get("쉰기간") else None)) if q[1]]
+    I=[q for q in(("올해 올린 글",f"{comma(posts)}개"),("제일 사랑받은 글" if posts>1 else "받은 하트",f"하트 {comma(num(bp.get('하트'),'최고글'))}" if bp.get("하트") else None),("자주 올린 때",when or None),("가장 오래 쉰 기간",f"{comma(num(D.get('쉰기간'),'쉰기간'))}일" if D.get("쉰기간") else None)) if q[1]]
     if has:
         pic(m,str(f),90,510,480,600)
         for i,(a,b) in enumerate(I): T(d,620,546+i*152,a,34,0);T(d,616,620+i*152,b,66,1,C if a=="제일 사랑받은 글" else W,mx=374)
@@ -320,7 +321,7 @@ def s_post():
     else:
         for i,(a,b) in enumerate(I): T(d,92+i%2*450,560+i//2*160,a,34,0);T(d,88+i%2*450,640+i//2*160,b,72,1,C if a=="제일 사랑받은 글" else W,mx=430)
         y0=940 if len(I)>2 else 780
-    c=900/12;H=1520-y0;q=H/max(PM);lo=max(i for i in range(12) if PM[i]==min(PM))
+    c=900/12;H=1520-y0;q=H/max(max(PM),LOW if posts<LOW else 1);lo=max(i for i in range(12) if PM[i]==min(PM))
     for i,v in enumerate(PM):
         x=90+i*c
         if v: R(d,x+4,1530-v*q,c-8,v*q,C if i+1 in k else P)
@@ -330,9 +331,9 @@ def s_post():
     keep(m,5)
 def s_story():
     m,d=base(W,K);k=top_months(SM);T(d,90,420,"올해 올린 스토리",44,0,P);T(d,78,690,comma(stories),330,1,K,mx=900,e=-.06)
-    T(d,86,810,most(k,"할 말이 제일 많았어요") or "한 해 내내 할 말이 많았어요",84,1,C,mx=905,e=-.06)
+    T(d,86,810,f"올해 딱 {stories}개 올렸어요" if stories<LOW else most(k,"할 말이 제일 많았어요") or "한 해 내내 할 말이 많았어요",84,1,C,mx=905,e=-.06)
     v=num((D.get("최고스토리") or {}).get("조회"),"최고스토리")
-    if v: w=(D.get("최고스토리") or {}).get("날짜");T(d,90,882,f"{w} 스토리가 {comma(v)}회로 제일 인기였어요" if w else f"제일 인기 있던 스토리는 {comma(v)}회",42,0,K,mx=620 if max(SM)>100 else 900)
+    if v: w=(D.get("최고스토리") or {}).get("날짜");T(d,90,882,f"조회수 {comma(v)}회를 받았어요" if stories<2 else f"{w} 스토리가 {comma(v)}회로 제일 인기였어요" if w else f"제일 인기 있던 스토리는 {comma(v)}회",42,0,K,mx=620 if max(SM)>100 else 900)
     u=unit(max(SM),100);N=[math.ceil(v/u) for v in SM];c=75
     per,rr,sx,h,lw=(1,26,0,58,6) if max(N)<=10 else(2,15,34,34,4) if max(N)<=32 else(4,7.6,16.8,24,2.5)
     if u>1: T(d,990,880,f"동그라미 하나 = {u}개",28,0,P,"r")
@@ -358,7 +359,7 @@ def s_two(a,b,na,nb):
 def tall():
     global HIDE
     a,b=D.get("혼자") or {},D.get("남들") or {};na,nb=num(a.get("수"),"혼자"),num(b.get("수"),"남들")
-    J=[(1,"결산",nick and(htxt or A0 or TP),s_sum,"별명이나 숫자가 없음"),(2,"올해의 최애",A0,s_love,"최애계정 없음"),(3,"별명",nick,s_nick,"별명 없음"),(4,"단골",FN,s_fans,"올린 글이 없거나 하트를 누른 사람을 조회하지 못함"),
+    J=[(1,"결산",nick and(htxt or A0 or TP),s_sum,"별명이나 숫자가 없음"),(2,"올해의 최애",A0,s_love,"최애계정 없음"),(3,"별명",nick,s_nick,"별명 없음"),(4,"단골",FN and FN[0][1]>1,s_fans,"하트를 두 번 이상 눌러 준 사람이 없거나 조회하지 못함"),
        (5,"올린 글",PM,s_post,"올해 올린 글이 없거나 조회하지 못함"),(6,"스토리",SM,s_story,"올해 올린 스토리가 없거나 조회하지 못함"),(7,"두 얼굴",na and nb and a.get("별명") and b.get("별명"),lambda: s_two(a,b,na,nb),"저장 주제나 스토리 주제가 없음")]
     for n,t,ok,f,why in J:
         if ok: f()
