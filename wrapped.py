@@ -148,6 +148,15 @@ PM,SM=months("월별글"),months("월별스토리")
 posts=sum(PM) if PM else None;stories=sum(SM) if SM else None
 hearts=num(D.get("올해하트"),"올해하트");htxt=None if hearts is None else comma(hearts)+("+" if D.get("하트더있음") else "")
 nick=clean(D.get("별명") or "");base_dir=pathlib.Path(sys.argv[1]).resolve().parent
+def known(k): v=D.get(k);return isinstance(v,list) and len(v)==12 and all(x is not None and x!="" for x in v)
+# 눈팅 등급: 올해하트 ÷ (올린 글+스토리). 글과 스토리를 둘 다 셌을 때만 나온다. null은 못 셈, 0 열두 개는 안 올림
+LV=["수다쟁이","맞장구 장인","눈팅러","눈팅 고수","눈팅의 신"];LVMIN=(1,5,20,100)
+def lurk():
+    if not hearts or not(known("월별글") and known("월별스토리")): return None
+    up=(posts or 0)+(stories or 0);more=" 이상" if D.get("하트더있음") else ""
+    if not up: return 4,f"올린 건 0개, 하트는 {comma(hearts)}개{more}"
+    if hearts<up: return 0,f"올린 건 {comma(up)}개, 하트는 {comma(hearts)}개{more}"
+    return sum(hearts>=k*up for k in LVMIN),f"글이나 스토리 하나 올릴 때 하트 {comma(hearts//up)}개{more}"
 def photos(k,n): return [str(base_dir/p) for p in(D.get(k) or []) if (base_dir/p).exists()][:n]
 TP=sorted([(t["주제"],num(t["수"],"관심주제")) for t in(D.get("관심주제") or []) if t.get("주제") and t.get("수")],key=lambda q:-q[1])[:3]
 def wide():
@@ -291,12 +300,16 @@ def s_love():
 def s_nick():
     m,d=new(P,1920);k=D.get("상징");T(d,90,306,YEAR+" 인스타 결산",40,0);made(d,W)
     symbol(d,k,800,470,1.05);horse(d,"올려보기",C,W,310,690,1.75)
-    p=lines(nick);z=min([300]+[next(z for z in range(300,39,-2) if wid(t,z,1,-.07)<=900 or z<=40) for t in p])
-    T(d,92,800,"올해 나는",50);y=830+z*.86
-    for t in p: T(d,82,y,t,z,1,C,mx=910,e=-.07);y+=z*.98
-    y+=-z*.98+90
+    G=lurk();mz,ty,ay,ln,gp=(270,770,.80,.92,84) if G else(300,800,.86,.98,90)
+    p=lines(nick);z=min([mz]+[next(z for z in range(mz,39,-2) if wid(t,z,1,-.07)<=900 or z<=40) for t in p])
+    T(d,92,ty,"올해 나는",50);y=ty+(20 if G else 30)+z*ay
+    for t in p: T(d,82,y,t,z,1,C,mx=910,e=-.07);y+=z*ln
+    y+=-z*ln+gp
     if D.get("별명한줄"): T(d,92,y,D["별명한줄"],50,mx=900);y+=60
-    if TP and y<1440:
+    if G:
+        T(d,92,1440,G[1],40,0,mx=896);ws=[wid(t,32,0,-.045)+44 for t in LV];sp=(900-sum(ws))/4;x=90
+        for i,(t,w) in enumerate(zip(LV,ws)): R(d,x,1474,w,64,C if i==G[0] else mix(P,W,.12),32);T(d,x+w/2,1517,t,32,0,K if i==G[0] else W,"m");x+=w+sp
+    elif TP and y<1440:
         g=900/len(TP)
         for i,(t,v) in enumerate(TP): T(d,92+i*g,1490,t,34,mx=g-20);T(d,90+i*g,1560,comma(v),64,1,mx=g-24)
     keep(m,3)
