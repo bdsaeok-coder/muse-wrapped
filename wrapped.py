@@ -246,10 +246,12 @@ def wide():
         T(d,584,626,"올린 스토리",28);T(d,580,712,comma(nb)+"개",84,1,C,mx=230);horse(d,"서기",C,W,916,764,.92);save(m,6)
     else: SKIP.append("6 두 얼굴: 저장 주제나 스토리 주제가 없음")
 # 세로 스토리 카드 1080x1920. 인스타 화면 단추에 가리는 위 260, 아래 340에는 글을 두지 않는다
+MADEBY=D.get("만든곳","@ai.trend.kr")  # 카드 아래 작은 글자. data.json에서 ""로 두면 빠진다
+def made(d,f):
+    if MADEBY: T(d,540,1626,MADEBY,30,0,f,"m",mx=900)
 def base(bg,f,sub=None):
     m,d=new(bg,1920);T(d,90,306,YEAR,46,1,f);T(d,990,304,sub or "인스타 결산",34,0,f,"r")
-    if D.get("만든곳"): T(d,540,1606,D["만든곳"],28,0,f,"m")
-    return m,d
+    made(d,f);return m,d
 def most(k,t): return f"{k[0]}월에 {t}" if len(k)==1 else f"{k[0]}월과 {k[1]}월에 {t}" if len(k)==2 else None
 def lines(p):
     p=p.split()
@@ -287,7 +289,7 @@ def s_love():
         R(d,x,y,w,160,W,24);T(d,x+30,y+52,f"{i+2}위",32,1,P);T(d,x+30,y+124,mask(n),42,0,K,mx=w-60);T(d,x+w-28,y+66,comma(v),54,1,C,"r",mx=200)
     keep(m,2)
 def s_nick():
-    m,d=new(P,1920);k=D.get("상징");T(d,90,306,YEAR+" 인스타 결산",40,0)
+    m,d=new(P,1920);k=D.get("상징");T(d,90,306,YEAR+" 인스타 결산",40,0);made(d,W)
     symbol(d,k,800,470,1.05);horse(d,"올려보기",C,W,310,690,1.75)
     p=lines(nick);z=min([300]+[next(z for z in range(300,39,-2) if wid(t,z,1,-.07)<=900 or z<=40) for t in p])
     T(d,92,800,"올해 나는",50);y=830+z*.86
@@ -345,7 +347,7 @@ def s_story():
     if t*h<=460: horse(d,"달리기",K,C,min(max(90+(lo+.5)*c,150),930),1508-t*h,.62)
     keep(m,6)
 def s_two(a,b,na,nb):
-    m,d=new(C,1920)
+    m,d=new(C,1920);made(d,K)
     for q,(y,bg,fg,ac,lab,x,n,l,kind,ho,hb,hm) in enumerate(((250,W,K,P,"혼자 있을 때 나는",a,na,"저장한 글","책갈피","졸기",C,K),(926,K,W,W,"남들 앞에서 나는",b,nb,"올린 스토리","스토리","서기",C,W))):
         R(d,60,y,960,656,bg,40);T(d,112,y+78,lab,42,0,ac);T(d,106,y+206,x["별명"],128,1,K if q==0 else C,mx=860,e=-.06);T(d,112,y+274,x.get("설명",""),40,0,ac,mx=850)
         F=photos("스토리사진",3) if q else []

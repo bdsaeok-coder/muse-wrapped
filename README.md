@@ -32,6 +32,8 @@
 
 <p><img src="example/no_posts_1.png" width="24%"> <img src="example/no_posts_2.png" width="24%"> <img src="example/no_posts_3.png" width="24%"></p>
 
+카드 맨 아래에 작게 들어가는 `@ai.trend.kr`은 이 도구를 만든 곳입니다. 빼고 싶으면 `data.json`의 `만든곳`을 `""`로 바꾸거나, 뮤즈에게 "카드 아래 계정 이름을 빼고 다시 뽑아 줘"라고 말하면 됩니다.
+
 1, 2, 4번은 다른 사람 계정을 가린 `_hide` 판이 함께 나옵니다. 친구 이름이 보이는 카드는 올리기 전에 친구에게 먼저 물어봐 주세요.
 
 ## 다시 뽑기
